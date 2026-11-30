@@ -1,0 +1,6 @@
+@TeamFlowWeb_HostAddress = http://localhost:5082
+
+GET {{TeamFlowWeb_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
