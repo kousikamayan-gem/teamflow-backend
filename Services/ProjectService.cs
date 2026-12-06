@@ -6,6 +6,7 @@ using System.Text;
 using TeamFlowWeb.Models;
 using Microsoft.EntityFrameworkCore;
 using TeamFlowWeb.DTOs;
+using Microsoft.AspNetCore.Mvc;
 
 namespace TeamFlowWeb.Services
 {
@@ -197,16 +198,116 @@ namespace TeamFlowWeb.Services
         }
 
         // Delete project by project Id
-        public async Task<bool> DeleteProjectByProjectIdService(int projectId)
+        public async Task<ServiceResult<bool>> DeleteProjectByProjectIdService(int projectId, int userId)
         {
             var project = await _dbContext.Projects.FirstOrDefaultAsync(p => p.Id == projectId);
             if(project == null)
             {
-                return false;
+                return new ServiceResult<bool>
+                {
+                    IsSuccess = false,
+                    ErrorMessage = "Project Not Found"
+                };
+            }
+            var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == project.OwnerId);
+            if(user == null)
+            {
+                return new ServiceResult<bool>
+                {
+                    IsSuccess = false,
+                    ErrorMessage = "User not exist"
+                };
+            }
+            if(user.Id != userId)
+            {
+                return new ServiceResult<bool>
+                {
+                    IsSuccess = false,
+                    ErrorMessage = "You're not authorized to delete"
+                };
             }
             _dbContext.Projects.Remove(project);
             await _dbContext.SaveChangesAsync();
-            return true;
+            return new ServiceResult<bool>
+            {
+                IsSuccess = true,
+                ErrorMessage = "Project deleted Successfully!"
+            };
+        }
+
+        // Edit Task
+        public async Task<ServiceResult<TaskItem>> EditTask(EditTaskDTO editTask, int taskId)
+        {
+            var task = await _dbContext.Tasks.FirstOrDefaultAsync(t => t.Id == taskId);
+            if(task == null)
+            {
+                return new ServiceResult<TaskItem>
+                {
+                    IsSuccess = false,
+                    ErrorMessage = "Task not found"
+                };
+            }
+            task.AssignedToUserId = editTask.AssignedToUserId;
+            var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == task.AssignedToUserId);
+            if (user == null)
+            {
+                return new ServiceResult<TaskItem>
+                {
+                    IsSuccess = false,
+                    ErrorMessage = "Assigned user not exist"
+                };
+            }
+            task.AssignedToUser = user;
+            task.Title = editTask.Title;
+            task.Description = editTask.Description;
+            task.Status = editTask.Status;
+            task.DueDate = editTask.DueDate;
+            task.Priority = editTask.Priority;
+            await _dbContext.SaveChangesAsync();
+            return new ServiceResult<TaskItem>
+            {
+                IsSuccess = true,
+                Data = task
+            };
+        }
+
+        // Edit Project
+        public async Task<ServiceResult<Project>> EditProject(EditProjectDTO editProject, int projectId, int userId)
+        {
+            var project = await _dbContext.Projects.FirstOrDefaultAsync(p => p.Id == projectId);
+            if(project == null)
+            {
+                return new ServiceResult<Project>
+                {
+                    IsSuccess = false,
+                    ErrorMessage = "Project Not Found"
+                };
+            }
+            var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == project.OwnerId);
+            if(user == null)
+            {
+                return new ServiceResult<Project>
+                {
+                    IsSuccess = false,
+                    ErrorMessage = "User not exist"
+                };
+            }
+            if(user.Id != userId)
+            {
+                return new ServiceResult<Project>
+                {
+                    IsSuccess = false,
+                    ErrorMessage = "You're not authorized to edit"
+                };
+            }
+            project.ProjectName = editProject.ProjectName;
+            project.Description = editProject.Description;
+            await _dbContext.SaveChangesAsync();
+            return new ServiceResult<Project>
+            {
+                IsSuccess = true,
+                ErrorMessage = "Project Saved Successfully!"
+            };
         }
 
     }

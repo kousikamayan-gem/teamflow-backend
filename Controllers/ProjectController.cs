@@ -150,12 +150,46 @@ namespace TeamFlowWeb.Controllers
         [HttpDelete("project/{projectId}")]
         public async Task<IActionResult> DeleteProjectByProjectId(int projectId)
         {
-            var result = await _projectService.DeleteProjectByProjectIdService(projectId);
-            if(!result)
+            var currentUserClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if(!int.TryParse(currentUserClaim, out int userId))
             {
-                return NotFound( new {deleted = false});
+               return Unauthorized();
             }
-            return Ok(new {message = " Deleted Succesfully", deleted = true});
+            var result = await _projectService.DeleteProjectByProjectIdService(projectId, userId);
+            if(!result.IsSuccess)
+            {
+                return NotFound(result);
+            }
+            return Ok(result);
+        }
+
+        [Authorize]
+        [HttpPut("task/{taskId}")]
+        public async Task<IActionResult> UpdateTask(EditTaskDTO editTask , int taskId)
+        {
+            var result = await _projectService.EditTask(editTask, taskId);
+            if (!result.IsSuccess)
+            {
+                return NotFound( new {isUpdated = result.IsSuccess , message = result.ErrorMessage});
+            }
+            return Ok( new {isUpdated = result.IsSuccess , message = "Task updated successfully"});
+        }
+
+        [Authorize]
+        [HttpPut("project/{projectId}")]
+        public async Task<IActionResult> UpdateProject(EditProjectDTO editProject, int projectId)
+        {
+            var ClaimUser = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if(!int.TryParse(ClaimUser, out int userId))
+            {
+                return Unauthorized();
+            }
+            var result = await _projectService.EditProject(editProject, projectId, userId);
+            if(!result.IsSuccess)
+            {
+                return NotFound(result);
+            }
+            return Ok(result);
         }
 
     }

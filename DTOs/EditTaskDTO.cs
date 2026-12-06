@@ -10,5 +10,6 @@ public class EditTaskDTO
     public int AssignedToUserId { get; set; }
     public Status Status { get; set; }
     public Priority Priority { get; set; }
+    
     public DateTime? DueDate { get; set; }
 }
